@@ -7,7 +7,7 @@ Personal Arch Linux packages. To use them with [paru](https://github.com/Morgana
 Url = https://github.com/eriizu/pkgbuilds
 ```
 
-Then run `paru -Sya`.
+Then run `paru -Sy --pkgbuilds`.
 
 | Package | Description |
 |---|---|

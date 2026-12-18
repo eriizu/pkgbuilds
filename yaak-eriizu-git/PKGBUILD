@@ -1,0 +1,64 @@
+# Personal build of Yaak from the eriizu fork: restores the window shadow on Wayland.
+pkgname=yaak-eriizu-git
+pkgver=2026.10.0beta4.r2988.g5fba0150
+pkgrel=1
+# Version the app reports. Bump by hand after rebasing onto a newer Yaak release
+# (the fork carries no tags to read it from).
+_appver=2026.10.0-beta.4
+_branch=linux-wayland-window-shadow
+pkgdesc='API client for HTTP, GraphQL, WebSockets, SSE, and gRPC (personal fork with Wayland window shadow)'
+arch=(x86_64 aarch64)
+url='https://github.com/eriizu/yaak'
+license=(MIT)
+depends=(
+	cairo
+	dbus
+	fontconfig
+	gdk-pixbuf2
+	glib2
+	glibc
+	gtk3
+	hicolor-icon-theme
+	libgcc
+	libsoup3
+	libstdc++
+	openssl
+	webkit2gtk-4.1
+	zlib
+)
+makedepends=(cargo git nodejs npm protobuf)
+provides=(yaak yaak-app yaak-app-client)
+conflicts=(yaak yaak-app yaak-appimage yaak-bin yaak-git)
+# Stripping would break the bundled Node binary; some Rust dependencies don't support LTO
+options=(!lto !strip !debug !emptydirs)
+source=("yaak::git+https://github.com/eriizu/yaak.git#branch=${_branch}")
+b2sums=(SKIP)
+
+pkgver() {
+	cd yaak
+	printf '%s.r%s.g%s' "${_appver//-beta./beta}" \
+		"$(git rev-list --count HEAD)" "$(git rev-parse --short=8 HEAD)"
+}
+
+build() {
+	cd yaak
+	export CI=true
+	export YAAK_VERSION="$_appver"
+	export SKIP_WASM_BUILD=1 # use the WebAssembly committed to the repo
+	export CARGO_TARGET_DIR="$srcdir/target"
+
+	npm ci
+	npm run replace-version
+	npm run build
+	npm run vendor
+	# The steps above replace beforeBuildCommand, which would also cargo-install wasm-pack
+	node scripts/run-build.mjs client --bundles deb \
+		--config '{"build":{"beforeBuildCommand":""}}'
+}
+
+package() {
+	cp -a "$srcdir"/target/release/bundle/deb/*/data/usr "$pkgdir/"
+	sed -i 's|^Name=yaak$|Name=Yaak|' "$pkgdir"/usr/share/applications/*.desktop
+	install -Dm644 yaak/LICENSE "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
+	ln -s yaak-app-client "$pkgdir/usr/bin/yaak-app"
+}

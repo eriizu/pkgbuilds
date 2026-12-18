@@ -1,0 +1,8 @@
+# makepkg output
+src/
+pkg/
+*.log
+*.pkg.tar.*
+*.src.tar.*
+# source clones
+/yaak-eriizu-git/yaak/
